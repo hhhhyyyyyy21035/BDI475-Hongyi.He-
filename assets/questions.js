@@ -5,6 +5,7 @@ window.CampusQuestions = (() => {
     style: 'currency', currency: 'USD', minimumFractionDigits: 0, maximumFractionDigits: 2,
   });
   const number = new Intl.NumberFormat('en-US', {maximumFractionDigits: 1});
+  const distanceNumber = new Intl.NumberFormat('en-US', {maximumFractionDigits: 2});
   const percentage = new Intl.NumberFormat('en-US', {
     style: 'percent', minimumFractionDigits: 1, maximumFractionDigits: 1,
   });
@@ -22,7 +23,7 @@ window.CampusQuestions = (() => {
   const percent = value => format(value, percentage);
   const taxPercent = value => format(value, taxPercentage);
   const days = value => Number.isFinite(value) ? `${count(value)} days` : '—';
-  const miles = value => Number.isFinite(value) ? `${count(value)} mi` : '—';
+  const miles = value => Number.isFinite(value) ? `${distanceNumber.format(value)} mi` : '—';
   const signedPercent = value => value > 0 ? `+${percent(value)}` : percent(value);
   const byValue = (key, descending = true) => (a, b) => {
     if (!Number.isFinite(a[key])) return Number.isFinite(b[key]) ? 1 : 0;
@@ -234,12 +235,16 @@ window.CampusQuestions = (() => {
     return body;
   }
 
-  function distanceChart(distances) {
+  function distanceChart({distances, median, count: saleCount}) {
     const {body, foot} = figure('Distribution of straight-line distances', 'Distance bands start at the lower bound and stop before the upper bound.');
+    const summary = make('span', 'question-distance-summary',
+      `Median distance: ${miles(median)} · ${count(saleCount)} qualifying ${saleCount === 1 ? 'sale' : 'sales'}`);
+    body.querySelector('figcaption').append(summary);
     if (!distances.length) {
       body.append(make('p', 'question-empty', 'No distances for these settings.'), foot);
       return body;
     }
+    foot.prepend('The dashed line marks the median distance. ');
     const width = 2;
     const extent = Math.floor(Math.max(...distances) / width) + 1;
     const buckets = Array.from({length: extent}, () => 0);
@@ -255,6 +260,12 @@ window.CampusQuestions = (() => {
       bar.setAttribute('aria-hidden', 'true');
       const track = make('div', 'question-histogram-track');
       track.append(bar);
+      if (index === Math.floor(median / width)) {
+        const marker = make('span', 'question-median-marker');
+        marker.style.left = `${(median / width - index) * 100}%`;
+        marker.setAttribute('aria-hidden', 'true');
+        track.append(marker);
+      }
       item.append(make('strong', '', count(total)), track, make('span', '', `${index * width}–${(index + 1) * width}`));
       list.append(item);
     }
@@ -476,9 +487,9 @@ window.CampusQuestions = (() => {
       beds: {label: 'Minimum bedrooms', value: 3, integer: true},
     }, (summary, params, result) => {
       result.answer.textContent = summary.count
-        ? `${params.campus} has ${count(summary.count)} qualifying sales within ${money(params.max)} and with at least ${count(params.beds)} bedrooms. Median distance: ${miles(summary.median)}.`
+        ? `${params.campus} has ${count(summary.count)} qualifying ${summary.count === 1 ? 'sale' : 'sales'} within ${money(params.max)} and with at least ${count(params.beds)} bedrooms. Median distance: ${miles(summary.median)}.`
         : 'No eligible sales meet these conditions.';
-      result.chart.replaceChildren(distanceChart(summary.distances));
+      result.chart.replaceChildren(distanceChart(summary));
     });
 
     container.replaceChildren(content);

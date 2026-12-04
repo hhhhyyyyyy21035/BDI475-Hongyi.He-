@@ -376,6 +376,20 @@
   position: relative;
 }
 
+.question-distance-summary {
+  display: block;
+  font-size: .9rem;
+  font-variant-numeric: tabular-nums;
+  margin-top: .3rem;
+}
+
+.question-median-marker {
+  border-left: 2px dashed var(--ink, #173c46);
+  box-shadow: -1px 0 var(--surface, #fff);
+  inset-block: 0;
+  position: absolute;
+}
+
 .question-histogram-bar {
   background: var(--teal, #2b6770);
   border-radius: .2rem .2rem 0 0;
